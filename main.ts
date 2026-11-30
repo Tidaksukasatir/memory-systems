@@ -277,6 +277,11 @@ function main(): void {
     outputPath = join(outDir, `${id}.out`);
   }
   const input = JSON.parse(readFileSync(inputPath, 'utf8')) as CaseInput;
+  // Fail loudly on a malformed case instead of crashing inside retrieve()
+  // with a bare TypeError (e.g. events.filter on a non-array).
+  if (!Array.isArray((input as CaseInput).events) || typeof (input as CaseInput).request !== 'object' || (input as CaseInput).request === null) {
+    throw new Error(`main.ts: malformed input ${inputPath}: expected { events: [...], request: {...} }`);
+  }
   const out = retrieve(input);
   mkdirSync(join(outputPath, '..'), { recursive: true });
   writeFileSync(outputPath, JSON.stringify(out));
